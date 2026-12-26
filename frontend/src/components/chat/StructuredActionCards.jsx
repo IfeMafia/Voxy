@@ -166,7 +166,7 @@ export function PaymentCard({ payment }) {
           onClick={() => openPaymentPopup(payment.checkoutUrl)}
           className="w-full py-2.5 px-4 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 cursor-pointer active:scale-[0.99]"
         >
-          <span>Pay Now via Paystack</span>
+          <span>Pay now with Bachs</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </button>
       )}
@@ -254,7 +254,7 @@ export function PaymentReceiptCard({ receipt }) {
       <div className="border-t border-white/10 pt-3 flex justify-between items-center">
         <div>
           <div className="text-[10px] text-zinc-400 uppercase font-semibold">Total Amount Paid</div>
-          <div className="text-[10px] text-emerald-400/80">Payment processed via Paystack</div>
+          <div className="text-[10px] text-emerald-400/80">Payment processed via Bachs</div>
         </div>
         <div className="text-base font-extrabold text-[#00D18F]">
           {formatPrice(amount)}

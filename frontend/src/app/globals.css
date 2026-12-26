@@ -250,3 +250,13 @@
 .voxy-table td{padding:.75rem;border-bottom:1px solid var(--voxy-border)}
 :focus-visible{outline:2px solid var(--voxy-primary);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* IFE-60 design system audit utilities */
+.voxy-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:.625rem 1rem;border-radius:var(--radius-md);font-size:.875rem;font-weight:600;transition:all .15s}
+.voxy-btn-primary{background:var(--voxy-primary);color:#000}.voxy-btn-primary:hover{filter:brightness(1.08)}
+.voxy-btn-ghost{border:1px solid var(--voxy-border);color:var(--voxy-text);background:rgb(255 255 255/.03)}
+.voxy-btn:disabled{opacity:.45;cursor:not-allowed}
+.voxy-badge{display:inline-flex;padding:.2rem .55rem;border-radius:999px;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--voxy-border)}
+.voxy-state{display:flex;flex-direction:column;align-items:center;gap:.5rem;text-align:center;padding:3rem 1.5rem;border:1px dashed var(--voxy-border);border-radius:var(--radius-xl);color:var(--voxy-muted);font-size:.875rem}
+.voxy-state h3{color:var(--voxy-text);font-weight:600}.voxy-state-error{border-color:rgb(239 68 68/.35)}
+@media(max-width:640px){.voxy-btn{width:auto}.voxy-state{padding:2rem 1rem}}

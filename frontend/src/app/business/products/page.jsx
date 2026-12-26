@@ -6,7 +6,9 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { useProducts } from "@/hooks/useBusinessData";
 import { SkeletonTable, SkeletonMobileCard, RefreshIndicator } from "@/components/ui/Skeleton";
-import { formatNGN } from "@/lib/api/products";
+import { formatNGN, updateProduct } from "@/lib/api/products";
+import { ErrorState } from "@/components/ui/States";
+import { toast } from "react-hot-toast";
 import {
   ShoppingBag,
   Plus,
@@ -22,14 +24,20 @@ export default function ProductsPage() {
   const [showAll, setShowAll] = useState(true);
   const searchTimeoutRef = useRef(null);
   const [deferredSearch, setDeferredSearch] = useState("");
+  const [statusFilter,setStatusFilter]=useState("all"); const [categoryFilter,setCategoryFilter]=useState("all"); const [selected,setSelected]=useState(new Set()); const [busy,setBusy]=useState(false);
 
   // React Query — client-side filter for search to avoid unnecessary requests
-  const { data: allProducts = [], isLoading, isFetching } = useProducts(user?.id, { available: false });
+  const { data: allProducts = [], isLoading, isFetching, isError, refetch } = useProducts(user?.id, { available: false });
 
   // Filter locally (data is cached — no network request per keystroke)
   const products = useMemo(() => {
     let list = allProducts;
     if (!showAll) list = list.filter((p) => p.isAvailable);
+    if(statusFilter==="active")list=list.filter(p=>p.isAvailable&&p.stockQuantity!==0);
+    if(statusFilter==="hidden")list=list.filter(p=>!p.isAvailable);
+    if(statusFilter==="soldout")list=list.filter(p=>p.stockQuantity===0);
+    if(statusFilter==="low")list=list.filter(p=>p.stockQuantity>0&&p.stockQuantity<=(p.lowStockThreshold??5));
+    if(categoryFilter!=="all")list=list.filter(p=>(p.category||"Uncategorised")===categoryFilter);
     if (deferredSearch.trim()) {
       const q = deferredSearch.toLowerCase();
       list = list.filter((p) =>
@@ -39,7 +47,7 @@ export default function ProductsPage() {
       );
     }
     return list;
-  }, [allProducts, deferredSearch, showAll]);
+  }, [allProducts, deferredSearch, showAll, statusFilter, categoryFilter]);
 
   const handleSearchChange = (e) => {
     const val = e.target.value;
@@ -48,6 +56,11 @@ export default function ProductsPage() {
     searchTimeoutRef.current = setTimeout(() => setDeferredSearch(val), 200);
   };
 
+  const categories=[...new Set(allProducts.map(p=>p.category||"Uncategorised"))];
+  const lowStock=allProducts.filter(p=>p.stockQuantity>0&&p.stockQuantity<=(p.lowStockThreshold??5));
+  const toggleAvailable=async(p)=>{setBusy(true);try{await updateProduct(p.id,{isAvailable:!p.isAvailable});toast.success(p.isAvailable?"Hidden":"Now selling");refetch();}catch(e){toast.error(e.message||"Update failed")}finally{setBusy(false)}};
+  const bulk=async(isAvailable)=>{setBusy(true);try{await Promise.all([...selected].map(id=>updateProduct(id,{isAvailable})));toast.success("Products updated");setSelected(new Set());refetch();}catch(e){toast.error(e.message||"Bulk update failed")}finally{setBusy(false)}};
+  const toggleSelect=(id)=>setSelected(s=>{const n=new Set(s);n.has(id)?n.delete(id):n.add(id);return n});
   const active = allProducts.filter((p) => p.isAvailable && p.stockQuantity !== 0).length;
   const outOfStock = allProducts.filter((p) => p.stockQuantity === 0).length;
 
@@ -107,6 +120,9 @@ export default function ProductsPage() {
           </button>
         </div>
 
+        <div className="flex flex-wrap gap-2 mb-4">{[["all","All"],["active","Active"],["hidden","Hidden"],["soldout","Sold out"],["low",`Low stock (${lowStock.length})`]].map(([k,l])=><button key={k} onClick={()=>setStatusFilter(k)} className={`voxy-badge ${statusFilter===k?"text-[#00D18F] border-[#00D18F]/40":"text-zinc-400"}`}>{l}</button>)}<select aria-label="Category" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)} className="voxy-input px-2 text-xs"><option value="all">All categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select>{selected.size>0&&<><span className="text-xs text-zinc-400 self-center">{selected.size} selected</span><button disabled={busy} onClick={()=>bulk(true)} className="voxy-btn voxy-btn-ghost !min-h-8 text-xs">Show</button><button disabled={busy} onClick={()=>bulk(false)} className="voxy-btn voxy-btn-ghost !min-h-8 text-xs">Hide</button></>}</div>
+        {lowStock.length>0&&<p role="alert" className="mb-4 text-xs text-amber-300">Low stock: {lowStock.map(p=>`${p.name} (${p.stockQuantity})`).join(", ")}</p>}
+        {isError&&<ErrorState body="Could not load products." onRetry={refetch}/>}
         {/* Skeleton */}
         {isLoading && (
           <>
@@ -150,12 +166,12 @@ export default function ProductsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-white/[0.06]">
-                    <th className="w-12 px-4 py-3" />
+                    <th className="w-12 px-4 py-3"><input aria-label="Select all" type="checkbox" checked={products.length>0&&selected.size===products.length} onChange={e=>setSelected(e.target.checked?new Set(products.map(p=>p.id)):new Set())}/></th>
                     <th className="text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-600 px-4 py-3">Product</th>
                     <th className="text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-600 px-4 py-3">Price</th>
                     <th className="text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-600 px-4 py-3">Stock</th>
                     <th className="text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-600 px-4 py-3">Status</th>
-                    <th className="w-12 px-4 py-3" />
+                    <th className="w-12 px-4 py-3"><input aria-label="Select all" type="checkbox" checked={products.length>0&&selected.size===products.length} onChange={e=>setSelected(e.target.checked?new Set(products.map(p=>p.id)):new Set())}/></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -167,6 +183,7 @@ export default function ProductsPage() {
                         key={p.id}
                         className={`group hover:bg-white/[0.015] transition-colors ${i > 0 ? "border-t border-white/[0.04]" : ""}`}
                       >
+                        <td className="px-4 py-3"><input aria-label={`Select ${p.name}`} type="checkbox" checked={selected.has(p.id)} onChange={()=>toggleSelect(p.id)}/></td>
                         {/* Thumbnail */}
                         <td className="px-4 py-3">
                           <Link href={`/business/products/${p.id}`}>
@@ -235,7 +252,7 @@ export default function ProductsPage() {
                                 : "text-zinc-500 hover:text-white hover:bg-white/[0.06] opacity-0 group-hover:opacity-100"
                             }`}
                           >
-                            <Edit2 className="size-3" /> {isOut ? "Replenish" : "Edit"}
+                            <Edit2 className="size-3" /> {isOut ? "Replenish" : "Edit"}</Link><button disabled={busy} onClick={()=>toggleAvailable(p)} className="ml-2 text-xs text-zinc-300 underline">{p.isAvailable?"Hide":"Show"}</button><Link href={`/business/products/${p.id}/edit`} className="hidden">
                           </Link>
                         </td>
                       </tr>
