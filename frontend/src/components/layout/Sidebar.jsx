@@ -81,7 +81,7 @@ export default function Sidebar({ isOpen, onClose }) {
         {/* Logo */}
         <div className={`p-4 flex items-center shrink-0 ${collapsed ? 'justify-center' : 'justify-between'}`}>
           {collapsed ? (
-            <Link href="/" className="flex items-center justify-center">
+            <Link href="/" aria-label="Voxy home" className="flex items-center justify-center">
               <img src="/favicon.jpg" alt="Voxy" className="size-7 rounded-lg object-cover" />
             </Link>
           ) : (
@@ -108,6 +108,8 @@ export default function Sidebar({ isOpen, onClose }) {
               <Link
                 key={item.name}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={collapsed ? item.name : undefined}
                 onClick={() => onClose?.()}
                 onMouseEnter={() => handleHover(item.href)}
                 title={collapsed ? item.name : undefined}

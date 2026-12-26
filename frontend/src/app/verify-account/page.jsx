@@ -178,6 +178,9 @@ function VerifyAccountContent() {
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
+                  autoComplete={idx === 0 ? "one-time-code" : "off"}
+                  aria-label={`Verification code digit ${idx + 1} of 4`}
+                  aria-invalid={isExpired}
                   maxLength={1}
                   value={digit}
                   onChange={(e) => handleChange(idx, e.target.value)}

@@ -115,7 +115,7 @@ export default function AdminCustomersPage() {
         {/* Header section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 animate-in fade-in slide-in-from-top-4 duration-700">
           <div className="space-y-2">
-            <h1 className="text-4xl font-bold text-white tracking-tight">User Directory</h1>
+            <h1 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">User Directory</h1>
             <p className="text-[15px] text-zinc-500">
               Manage platform users, roles, and administrative access.
             </p>

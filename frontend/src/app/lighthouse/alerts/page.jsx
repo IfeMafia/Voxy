@@ -78,7 +78,7 @@ export default function AlertsPage() {
       <div className="max-w-[1200px] mx-auto pt-8 pb-32 space-y-8">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            <h1 className="text-4xl font-bold text-white tracking-tight flex items-center gap-4">
+            <h1 className="text-2xl sm:text-4xl font-bold text-white tracking-tight flex items-center gap-4">
               Alert Feed
               <Badge variant="outline" className="text-red-500 border-red-500/20 bg-red-500/5">
                 {alerts.length} Pending

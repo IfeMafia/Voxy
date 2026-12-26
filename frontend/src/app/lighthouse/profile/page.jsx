@@ -118,7 +118,7 @@ export default function AdminProfilePage() {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
-            <h1 className="text-4xl font-bold text-white tracking-tight">Profile Settings</h1>
+            <h1 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">Profile Settings</h1>
             <p className="text-[15px] text-zinc-500 font-medium max-w-2xl leading-relaxed">
               Manage your personal information, email preferences, and account security settings.
             </p>

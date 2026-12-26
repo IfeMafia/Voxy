@@ -93,7 +93,7 @@ export default function PricingPage() {
                Pay for what you <span className="text-voxy-primary">actually use.</span>
              </h1>
              <p className="text-voxy-muted text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
-               No monthly subscriptions or hidden fees. Just simple, pay-as-you-go Voxy Points (VP) that never expire. Choose a bundle that fits your business volume.
+               Pilot pricing for food vendors. Pay-as-you-go Voxy Points (VP) that never expire. Bachs payments and human handoff are included on every bundle, never paywalled.
              </p>
           </div>
 
