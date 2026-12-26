@@ -200,6 +200,13 @@
   --input: rgba(255, 255, 255, 0.08);
   --ring: #00D18F;
   --radius: 1rem;
+  /* IFE-104 token scale: swap theme here, pages keep working */
+  --voxy-success:#00D18F; --voxy-warning:#f59e0b; --voxy-danger:#ef4444; --voxy-info:#38bdf8;
+  --voxy-surface-2:#111111; --voxy-surface-3:#171717;
+  --radius-sm:.5rem; --radius-md:.75rem; --radius-lg:1rem; --radius-xl:1.5rem;
+  --shadow-card:0 1px 2px rgb(0 0 0/.4),0 8px 24px -12px rgb(0 0 0/.6);
+  --shadow-pop:0 16px 48px -12px rgb(0 0 0/.7);
+  --focus-ring:0 0 0 3px rgb(0 209 143/.35);
 }
 
 /* ─── Verity-inspired Bento & Glass Utilities ────────────────────────── */
@@ -234,3 +241,12 @@
   transform: translateY(-2px);
   box-shadow: 0 12px 30px -10px rgba(0, 209, 143, 0.12);
 }
+/* IFE-104 shared states */
+.voxy-card{background:var(--voxy-surface);border:1px solid var(--voxy-border);border-radius:var(--radius-xl);box-shadow:var(--shadow-card)}
+.voxy-input{min-height:44px;border-radius:var(--radius-md);border:1px solid var(--voxy-border);background:rgb(255 255 255/.03);color:var(--voxy-text)}
+.voxy-input:focus-visible{outline:none;box-shadow:var(--focus-ring);border-color:rgb(0 209 143/.5)}
+.voxy-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.voxy-table th{text-align:left;color:var(--voxy-muted);font-weight:600;padding:.75rem;border-bottom:1px solid var(--voxy-border)}
+.voxy-table td{padding:.75rem;border-bottom:1px solid var(--voxy-border)}
+:focus-visible{outline:2px solid var(--voxy-primary);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

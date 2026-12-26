@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,7 +10,7 @@ import {
   Clock,
   Phone,
   ArrowRight,
-  ExternalLink,
+  ExternalLink, Search, Plus, Minus, X,
 } from "lucide-react";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -79,8 +79,17 @@ export default function PublicVoxyChat({ business }) {
     { label: "Talk to human staff", query: "Can I speak directly with your team?" },
   ];
 
-  const productList = (products || []).slice(0, 6);
-  const hasProducts = productList.length > 0;
+  const [query,setQuery]=useState(""); const [cat,setCat]=useState("All"); const [cart,setCart]=useState({}); const [cartOpen,setCartOpen]=useState(false);
+  const visible=(products||[]).filter(pr=>pr.isAvailable!==false);
+  const categories=["All",...new Set(visible.map(pr=>pr.category).filter(Boolean))];
+  const productList=visible.filter(pr=>(cat==="All"||pr.category===cat)&&(!query||`${pr.name} ${pr.description||""}`.toLowerCase().includes(query.toLowerCase())));
+  const hasProducts=visible.length>0;
+  const priceKobo=pr=>pr.priceKobo?pr.priceKobo-(pr.discountKobo||0):Math.round((pr.price||0)*100);
+  const soldOut=pr=>pr.stockQuantity===0;
+  const cartItems=Object.entries(cart).map(([id,qty])=>({pr:visible.find(x=>String(x.id)===id),qty})).filter(x=>x.pr&&x.qty>0);
+  const cartTotal=cartItems.reduce((t,x)=>t+priceKobo(x.pr)*x.qty,0);
+  const setQty=(pr,qty)=>setCart(c=>({...c,[pr.id]:Math.max(0,qty)}));
+  const checkoutMsg=cartItems.length?`I want to order: ${cartItems.map(x=>`${x.qty} x ${x.pr.name}`).join(", ")}. Total ${formatPrice(cartTotal)}. Please confirm and send Bachs payment link.`:"";
 
   return (
     <div className="min-h-screen bg-[#060709] text-zinc-100 flex flex-col font-sans selection:bg-[#00D18F]/20 selection:text-white">
@@ -112,6 +121,7 @@ export default function PublicVoxyChat({ business }) {
       </header>
 
       {/* Main Storefront Workspace — Wide desktop grid matching Dashboard layout */}
+      {todayStatus&&!todayStatus.open&&<div role="status" className="mx-auto mt-4 w-full max-w-5xl px-4 sm:px-6"><p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">Closed today. You can browse the menu and message {employeeName}, orders confirm when we reopen.</p></div>}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           
@@ -151,6 +161,7 @@ export default function PublicVoxyChat({ business }) {
                     <span>{locationStr}</span>
                   </div>
                 )}
+                {hours&&<ul className="space-y-1">{DAYS.map(d=>hours[d]&&<li key={d} className="flex justify-between capitalize"><span>{d}</span><span>{hours[d].closed?"Closed":`${hours[d].open||""} - ${hours[d].close||""}`}</span></li>)}</ul>}
                 {todayStatus && (
                   <div className="flex items-start gap-2">
                     <Clock className="size-4 text-zinc-500 shrink-0 mt-0.5" />
@@ -202,7 +213,7 @@ export default function PublicVoxyChat({ business }) {
                 {SUGGESTED_INTENTS.map((intent, idx) => (
                   <Link
                     key={idx}
-                    href={`${baseChatUrl}&msg=${encodeURIComponent(intent.query)}`}
+                    href={`${baseChatUrl}?msg=${encodeURIComponent(intent.query)}`}
                     className="p-3.5 rounded-xl border border-white/[0.07] bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/[0.15] text-xs text-zinc-200 hover:text-white flex items-center justify-between transition-colors"
                   >
                     <span>{intent.label}</span>
@@ -246,16 +257,14 @@ export default function PublicVoxyChat({ business }) {
                 <div className="flex items-center justify-between px-1">
                   <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
                     <ShoppingBag className="size-3.5 text-zinc-400" />
-                    Catalogue Highlights ({productList.length})
+                    Menu ({productList.length})
                   </h3>
-                  <Link
-                    href={baseChatUrl}
-                    className="text-xs text-[#00D18F] hover:underline font-semibold"
-                  >
-                    Browse all &rarr;
-                  </Link>
+                  <button onClick={()=>setCartOpen(true)} className="text-xs text-[#00D18F] font-semibold min-h-11">Cart ({cartItems.reduce((t,x)=>t+x.qty,0)})</button>
                 </div>
 
+                <label className="relative block"><Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"/><input aria-label="Search menu" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search menu" className="voxy-input w-full pl-9 pr-3 text-xs"/></label>
+                {categories.length>1&&<div className="flex gap-2 flex-wrap">{categories.map(c=><button key={c} onClick={()=>setCat(c)} aria-pressed={cat===c} className={`min-h-11 px-3 rounded-full text-xs border ${cat===c?"bg-[#00D18F] text-black border-[#00D18F]":"border-white/10 text-zinc-300"}`}>{c}</button>)}</div>}
+                {productList.length===0?<p className="text-xs text-zinc-400 p-4 border border-white/[0.07] rounded-xl">No items match. Try another search.</p>:
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {productList.map((product) => {
                     const price = product.priceKobo
@@ -264,14 +273,8 @@ export default function PublicVoxyChat({ business }) {
                       ? `₦${Number(product.price).toLocaleString()}`
                       : null;
 
-                    const targetUrl = `${baseChatUrl}&msg=${encodeURIComponent(`Tell me about ${product.name}`)}`;
-
                     return (
-                      <Link
-                        key={product.id}
-                        href={targetUrl}
-                        className="p-3 rounded-xl border border-white/[0.07] bg-white/[0.02] hover:border-white/[0.15] hover:bg-white/[0.04] transition-colors flex flex-col justify-between"
-                      >
+                      <article key={product.id} className="p-3 rounded-xl border border-white/[0.07] bg-white/[0.02] flex flex-col justify-between">
                         <div>
                           {product.imageUrl ? (
                             <div className="w-full aspect-square rounded-lg overflow-hidden mb-2 bg-black/40">
@@ -290,21 +293,24 @@ export default function PublicVoxyChat({ business }) {
                             {product.name}
                           </div>
                         </div>
-                        {price && (
-                          <div className="text-xs font-semibold text-[#00D18F] mt-1.5 tabular-nums">
-                            {price}
-                          </div>
-                        )}
-                      </Link>
+                        {price && <div className="text-xs font-semibold text-[#00D18F] mt-1.5 tabular-nums">{price}</div>}
+                        {soldOut(product)?<span className="mt-2 text-xs font-semibold text-red-400">Sold out</span>:<button onClick={()=>setQty(product,(cart[product.id]||0)+1)} className="mt-2 min-h-11 rounded-lg bg-[#00D18F] text-black text-xs font-semibold flex items-center justify-center gap-1"><Plus className="size-3.5"/>Add{cart[product.id]?` (${cart[product.id]})`:""}</button>}
+                      </article>
                     );
                   })}
-                </div>
+                </div>}
               </div>
             )}
+            {!hasProducts&&<p className="text-xs text-zinc-400 p-4 border border-white/[0.07] rounded-xl">Menu coming soon. Message {employeeName} to ask what is available.</p>}
           </div>
         </div>
       </main>
 
+      {cartOpen&&<div className="fixed inset-0 z-30 bg-black/70" onClick={()=>setCartOpen(false)}><aside aria-label="Cart" className="absolute right-0 top-0 h-full w-full max-w-sm bg-[#0a0a0a] border-l border-white/10 p-5 space-y-4 overflow-y-auto" onClick={e=>e.stopPropagation()}>
+        <div className="flex justify-between items-center"><h2 className="font-semibold">Your cart</h2><button aria-label="Close cart" onClick={()=>setCartOpen(false)} className="min-h-11 min-w-11 flex items-center justify-center"><X className="size-5"/></button></div>
+        {cartItems.length===0?<p className="text-sm text-zinc-400">Cart is empty.</p>:cartItems.map(({pr,qty})=><div key={pr.id} className="flex justify-between gap-3 text-sm"><span>{pr.name}<br/><span className="text-[#00D18F]">{formatPrice(priceKobo(pr)*qty)}</span></span><span className="flex items-center gap-2"><button aria-label={`Remove one ${pr.name}`} onClick={()=>setQty(pr,qty-1)} className="min-h-11 min-w-11 border border-white/10 rounded-lg flex items-center justify-center"><Minus className="size-4"/></button>{qty}<button aria-label={`Add one ${pr.name}`} onClick={()=>setQty(pr,qty+1)} className="min-h-11 min-w-11 border border-white/10 rounded-lg flex items-center justify-center"><Plus className="size-4"/></button></span></div>)}
+        {cartItems.length>0&&<><p className="flex justify-between font-semibold"><span>Total</span><span>{formatPrice(cartTotal)}</span></p><Link href={`${baseChatUrl}?msg=${encodeURIComponent(checkoutMsg)}`} className="min-h-11 rounded-xl bg-[#00D18F] text-black font-semibold text-sm flex items-center justify-center">Confirm order in chat</Link><p className="text-xs text-zinc-500">Payment via Bachs after {name} confirms your order.</p></>}
+      </aside></div>}
       {/* Quiet Footer */}
       <footer className="py-4 border-t border-white/[0.06] text-center text-xs text-zinc-400">
         <p>Verified business powered by <strong className="text-zinc-300 font-medium">Voxy</strong></p>
