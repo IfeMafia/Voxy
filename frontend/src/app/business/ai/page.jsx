@@ -19,7 +19,6 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
-import VoiceCallHistory from "@/components/voice/VoiceCallHistory";
 
 const TONE_OPTIONS = [
   { value: "friendly", label: "Friendly & Warm", desc: "Approachable, conversational, uses polite emojis" },
@@ -372,8 +371,6 @@ export default function AIEmployeePage() {
           </div>
         </Section>
       </div>
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 pb-6"><VoiceCallHistory /></div>
 
       {/* Sticky save bar — only visible when dirty */}
       {dirty && (

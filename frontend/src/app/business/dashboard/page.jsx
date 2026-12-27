@@ -105,58 +105,8 @@ function SetupItem({ label, done, href }) {
 }
 
 // ── Recent orders table (desktop) / cards (mobile) ───────────────────────────
-function PaidQueue({ orders, products }) {
-  const paid = (orders || []).filter((o) => o.status === "paid");
-  const low = (products || []).filter((p) => typeof p.stock === "number" && p.stock <= 5);
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <section aria-label="Paid orders queue" className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold text-white text-sm">Paid orders queue</h2>
-          <Link href="/business/orders" className="text-xs text-[#00D18F] hover:underline">View all</Link>
-        </div>
-        {paid.length === 0 ? (
-          <p className="text-sm text-zinc-500">No Bachs-confirmed paid orders yet. Paid orders land here the moment payment confirms.</p>
-        ) : (
-          <ul className="divide-y divide-white/[0.05]">
-            {paid.slice(0, 5).map((o) => (
-              <li key={o.id} className="py-2.5 flex items-center justify-between gap-3">
-                <span className="text-sm text-zinc-300 truncate">{o.customer?.name || o.customerName || "Customer"}</span>
-                <span className="flex items-center gap-2 shrink-0"><StatusPill status={o.status} /><span className="text-sm font-semibold text-white tabular-nums">{formatNGN(o.totalKobo)}</span></span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section aria-label="Low stock alerts" className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold text-white text-sm">Stock alerts</h2>
-          <Link href="/business/products" className="text-xs text-[#00D18F] hover:underline">Products</Link>
-        </div>
-        {low.length === 0 ? (
-          <p className="text-sm text-zinc-500">Nothing low on stock. Items at 5 or fewer will show here.</p>
-        ) : (
-          <ul className="divide-y divide-white/[0.05]">
-            {low.slice(0, 5).map((p) => (
-              <li key={p.id} className="py-2.5 flex items-center justify-between gap-3">
-                <span className="text-sm text-zinc-300 truncate">{p.name}</span>
-                <span className={`text-xs font-semibold ${p.stock === 0 ? "text-red-400" : "text-amber-400"}`}>{p.stock === 0 ? "Sold out" : `${p.stock} left`}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  );
-}
-
 function RecentOrders({ orders }) {
-  if (!orders || orders.length === 0) return (
-    <section aria-label="Recent orders" className="rounded-2xl border border-dashed border-white/[0.08] p-5 text-center">
-      <h2 className="font-semibold text-white text-sm mb-1">Recent orders</h2>
-      <p className="text-sm text-zinc-500">No orders yet. Share your Voxy link and your first order will appear here.</p>
-    </section>
-  );
+  if (!orders || orders.length === 0) return null;
   const recent = orders.slice(0, 5);
 
   const getSummary = (order) => {
@@ -588,8 +538,6 @@ export default function DashboardPage() {
             </p>
           </div>
         </div>
-
-        <PaidQueue orders={orders} products={products} />
 
         {/* Recent orders */}
         <RecentOrders orders={orders} />

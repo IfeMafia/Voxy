@@ -935,9 +935,8 @@ export default function VoxyVoiceCallModal({
               Choose Language for {employeeName}
             </h2>
             <p className="text-[11px] sm:text-xs text-zinc-400 max-w-xs mx-auto">
-              Select the language you want the AI sales representative to speak on this call. English, Igbo, and Yoruba are supported. Voxy confirms your items and total before sending a Bachs payment link, and hands off to a human if it is unsure.
+              Select the language you want the AI sales representative to speak on this call.
             </p>
-            <p className="text-[10px] text-zinc-600 max-w-xs mx-auto">By starting the call you agree the transcript may be saved for the business to fulfil your order.</p>
           </div>
 
           {/* Grid of Nigerian Language Options */}
@@ -948,8 +947,6 @@ export default function VoxyVoiceCallModal({
                 <button
                   key={lang.code}
                   type="button"
-                  aria-pressed={isSelected}
-                  aria-label={`Call in ${lang.name}`}
                   onClick={() => {
                     setSelectedLanguage(lang.code);
                     selectedLanguageRef.current = lang.code;

@@ -164,7 +164,7 @@ export default function ForgotPasswordPage() {
               </div>
 
               {errorMessage && (
-                <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400">
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400">
                   <span className="size-1.5 rounded-full bg-red-400 shrink-0" />
                   {errorMessage}
                 </div>
@@ -258,8 +258,6 @@ export default function ForgotPasswordPage() {
                         ref={(el) => (otpInputsRef.current[idx] = el)}
                         type="text"
                         inputMode="numeric"
-                        autoComplete={idx === 0 ? "one-time-code" : "off"}
-                        aria-label={`Verification code digit ${idx + 1} of 6`}
                         maxLength={1}
                         value={digit}
                         onChange={(e) => handleOtpChange(idx, e.target.value)}

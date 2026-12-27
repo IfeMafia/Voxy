@@ -102,7 +102,6 @@ function InboxContent() {
   const [reportReason, setReportReason] = useState("Inaccurate or incorrect information");
   const [submittingReport, setSubmittingReport] = useState(false);
   const [reportedMsgs, setReportedMsgs] = useState(new Set());
-  const [showProfile, setShowProfile] = useState(false);
 
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
@@ -684,9 +683,6 @@ function InboxContent() {
                     </div>
 
                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                      <button type="button" onClick={() => setShowProfile((v) => !v)} aria-expanded={showProfile} className="h-8 px-2 sm:px-3 text-xs font-medium rounded-lg border border-white/[0.08] text-zinc-400 hover:text-white hover:bg-white/[0.04] transition-colors flex items-center gap-1.5">
-                        <User className="size-3" /><span className="hidden sm:inline">Customer</span>
-                      </button>
                       {selected.customer?.id && (
                         <Link
                           href={"/business/customers/" + selected.customer.id}
@@ -736,23 +732,11 @@ function InboxContent() {
                     </div>
                   </div>
 
-                  {showProfile && (
-                    <aside aria-label="Customer profile" className="px-5 py-3 border-b border-white/[0.05] bg-white/[0.02] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                      <div><div className="text-zinc-600 uppercase tracking-wider text-[10px] font-bold">Name</div><div className="text-zinc-200 mt-0.5">{headerName}</div></div>
-                      <div><div className="text-zinc-600 uppercase tracking-wider text-[10px] font-bold">Phone</div><div className="text-zinc-200 mt-0.5">{selected.customer?.phone || "Not shared"}</div></div>
-                      <div><div className="text-zinc-600 uppercase tracking-wider text-[10px] font-bold">Email</div><div className="text-zinc-200 mt-0.5 truncate">{selected.customer?.email || "Not shared"}</div></div>
-                      <div><div className="text-zinc-600 uppercase tracking-wider text-[10px] font-bold">Messages</div><div className="text-zinc-200 mt-0.5">{(selected.messages || []).length}</div></div>
-                      {(selected.handoffReason || selected.handoff_reason) && (
-                        <div className="col-span-2 sm:col-span-4"><div className="text-zinc-600 uppercase tracking-wider text-[10px] font-bold">Handoff reason</div><div className="text-amber-300 mt-0.5">{selected.handoffReason || selected.handoff_reason}</div></div>
-                      )}
-                    </aside>
-                  )}
-
                   {/* Status banners */}
                   {selected.status === "handed_off" && (
                     <div className="px-5 py-2 border-b border-white/[0.05] bg-amber-500/[0.04] flex items-center gap-2">
                       <AlertCircle className="size-3.5 text-amber-400 shrink-0" />
-                      <p className="text-xs text-amber-300 flex-1">You are handling this conversation. Voxy AI is paused.{(selected.handoffReason || selected.handoff_reason) ? ` Reason: ${selected.handoffReason || selected.handoff_reason}` : ""}</p>
+                      <p className="text-xs text-amber-300 flex-1">You are handling this conversation. Voxy AI is paused.</p>
                       <button onClick={() => changeStatus("active")} className="text-xs text-amber-400 hover:text-amber-300 font-medium">
                         Resume AI
                       </button>
@@ -882,13 +866,6 @@ function InboxContent() {
                       <div className="pb-1.5 text-[10px] text-[#00D18F] flex items-center gap-1.5 animate-in fade-in duration-150">
                         <span className="size-1 rounded-full bg-[#00D18F] animate-ping" />
                         <span>{selected.customer?.name || "Customer"} is typing...</span>
-                      </div>
-                    )}
-                    {selected.status !== "closed" && (
-                      <div className="flex gap-1.5 pb-2 overflow-x-auto" aria-label="Quick replies">
-                        {["Thanks! We are on it.", "Your order is confirmed.", "Payment received via Bachs. Thank you!", "Please share your delivery address."].map((q) => (
-                          <button key={q} type="button" onClick={() => setReply(q)} className="shrink-0 h-7 px-2.5 rounded-full border border-white/[0.09] text-[11px] text-zinc-400 hover:text-white hover:bg-white/[0.04]">{q}</button>
-                        ))}
                       </div>
                     )}
                     <form onSubmit={handleSend} className="flex gap-2 items-end">

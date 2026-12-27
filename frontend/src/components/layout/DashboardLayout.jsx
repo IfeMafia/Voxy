@@ -38,11 +38,25 @@ export default function DashboardLayout({ children, title }) {
     );
   }
 
+  const isDemoUser = user?.isDemo || user?.email?.toLowerCase() === 'ifemafiaa@gmail.com';
+  const [showDemoBanner, setShowDemoBanner] = useState(true);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && sessionStorage.getItem('voxy_dismiss_demo_banner')) {
+      setShowDemoBanner(false);
+    }
+  }, []);
+
+  const dismissDemoBanner = () => {
+    setShowDemoBanner(false);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('voxy_dismiss_demo_banner', 'true');
+    }
+  };
 
   // ── Business shell ────────────────────────────────────────────────────────
   return (
     <div className="flex bg-black min-h-screen text-white overflow-hidden">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:bg-[#00D18F] focus:text-black focus:px-3 focus:py-2 focus:rounded-lg text-xs font-semibold">Skip to content</a>
       <Sidebar 
         isOpen={isSidebarOpen} 
         onClose={() => setIsSidebarOpen(false)} 
@@ -57,8 +71,27 @@ export default function DashboardLayout({ children, title }) {
           showNotifications={true}
         />
 
+        {/* Demo Mode Disposable Banner */}
+        {isDemoUser && showDemoBanner && (
+          <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 flex items-center justify-between gap-3 text-xs text-amber-300 animate-in slide-in-from-top duration-200 shrink-0 z-20">
+            <div className="flex items-center gap-2 font-medium truncate">
+              <span className="text-sm">🧪</span>
+              <span className="truncate">
+                <strong>Demo Mode</strong> — You are logged into the live demo account (<code className="bg-amber-500/20 px-1.5 py-0.5 rounded font-mono text-[11px] text-amber-200">ifemafiaa@gmail.com</code>).
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={dismissDemoBanner}
+              className="p-1 rounded-lg text-amber-400 hover:text-white hover:bg-amber-500/20 transition-colors shrink-0 cursor-pointer"
+              title="Dismiss banner"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        )}
 
-        <main id="main-content" className="flex-1 overflow-y-auto overflow-x-hidden">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden">
           {children}
         </main>
       </div>
@@ -105,8 +138,8 @@ function LighthouseShell({ title, isSidebarOpen, setIsSidebarOpen, user, collaps
         />
         
         {/* Admin Sticky Summary Bar */}
-        <div className="bg-[#0A0A0A] border-b border-white/5 py-3 px-4 sm:px-8 flex flex-wrap gap-3 items-center justify-between sticky top-0 z-50 backdrop-blur-md bg-opacity-80 shrink-0">
-          <div className="flex flex-wrap items-center gap-4 sm:gap-8">
+        <div className="bg-[#0A0A0A] border-b border-white/5 py-3 px-8 flex items-center justify-between sticky top-0 z-50 backdrop-blur-md bg-opacity-80 shrink-0">
+          <div className="flex items-center gap-8">
             <div className="flex items-center gap-3">
               <div className="size-2 rounded-full bg-[#00D18F] animate-pulse" />
               <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest">Live Engine</span>
@@ -151,7 +184,7 @@ function LighthouseShell({ title, isSidebarOpen, setIsSidebarOpen, user, collaps
           </div>
         </div>
 
-        <main id="main-content" className="flex-1 overflow-y-auto overflow-x-hidden">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden">
           <div className="px-4 sm:px-8 py-4">
             {children}
           </div>

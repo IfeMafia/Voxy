@@ -40,7 +40,7 @@ const STATUS_TABS = [
   { key: "all", label: "All Orders" },
   { key: "draft", label: "Draft" },
   { key: "confirmed", label: "Confirmed" },
-  { key: "paid", label: "Paid queue" },
+  { key: "paid", label: "Paid" },
   { key: "cancelled", label: "Cancelled" },
 ];
 
@@ -131,7 +131,7 @@ function generateAiOrderReport(order, itemsList, deliveryInfo) {
 
   let debriefText = "";
   if (status === "paid") {
-    debriefText = `${customerName} successfully completed checkout via ${channel} for ${itemsSummary} (${totalStr}). Payment was verified via Bachs and catalogue inventory counts have been deducted.`;
+    debriefText = `${customerName} successfully completed checkout via ${channel} for ${itemsSummary} (${totalStr}). Payment was verified on Paystack and catalogue inventory counts have been deducted.`;
   } else if (status === "confirmed") {
     debriefText = `${customerName} confirmed their order for ${itemsSummary} (${totalStr}) via ${channel}. Awaiting final payment confirmation.`;
   } else if (status === "cancelled") {
@@ -162,7 +162,6 @@ function generateAiOrderReport(order, itemsList, deliveryInfo) {
   };
 }
 
-function shareReceipt(order,items){const text=`Voxy receipt #${order.id?.slice(0,8)} ${formatNGN(order.totalKobo||0)} ${items.map(i=>`${i.quantity}× ${i.name}`).join(", ")}`; if(navigator.share) navigator.share({title:"Voxy receipt",text}); else navigator.clipboard?.writeText(text).then(()=>toast.success("Receipt copied"));}
 function OrderDetailModal({ orderId, onClose, onStatusChange }) {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -421,9 +420,14 @@ function OrderDetailModal({ orderId, onClose, onStatusChange }) {
               {order.status === "paid" && (
                 <div className="flex items-center justify-between w-full">
                   <div className="flex items-center gap-1.5 text-xs text-[#00D18F] font-medium">
-                    <CheckCircle2 className="size-3.5" /> Payment verified via Bachs
+                    <CheckCircle2 className="size-3.5" /> Payment verified via Paystack
                   </div>
-                  <div className="flex gap-2"><button onClick={()=>shareReceipt(order,itemsList)} className="h-8 px-3 rounded-lg border border-white/10 text-xs text-zinc-200">Share receipt</button><button onClick={()=>window.print()} className="h-8 px-3 rounded-lg border border-white/10 text-xs text-zinc-200">Print</button><button onClick={onClose} className="h-8 px-3.5 rounded-lg bg-white/[0.04] text-xs text-zinc-300">Done</button></div>
+                  <button
+                    onClick={onClose}
+                    className="h-8 px-3.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-xs font-medium text-zinc-300 transition-colors"
+                  >
+                    Done
+                  </button>
                 </div>
               )}
 

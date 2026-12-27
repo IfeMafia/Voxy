@@ -6,8 +6,6 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { getBusiness, updateBusiness } from "@/lib/api/business";
 import ImageUpload from "@/components/settings/ImageUpload";
-import ShareTools from "@/components/business/ShareTools";
-import WhatsAppOnboarding from "@/components/business/WhatsAppOnboarding";
 import {
   Building2, Bot, User, MapPin, Clock, Truck, Languages,
   Instagram, Twitter, Globe, MessageCircle, Save, Loader2, Copy,
@@ -50,65 +48,8 @@ const ACTIONS = [
 const NAV_ITEMS = [
   { key: "business", label: "Business Profile", icon: Building2 },
   { key: "ai", label: "AI Employee", icon: Bot },
-  { key: "channels", label: "Channels & Payments", icon: MessageCircle },
-  { key: "share", label: "Share Tools", icon: Share2 },
   { key: "account", label: "Account", icon: User },
 ];
-
-function ChannelsSection({ data, onChange }) {
-  const cfg = data.channelConfig || {};
-  const set = (patch) => onChange("channelConfig", { ...cfg, ...patch });
-  const prefs = cfg.notificationPrefs || { paidOrders: true, handoffs: true, lowStock: true, dailySummary: false };
-  const setPref = (k, v) => set({ notificationPrefs: { ...prefs, [k]: v } });
-  return (
-    <div className="space-y-4">
-      <SectionCard icon={MessageCircle} title="WhatsApp" description="Connect your number, set the greeting, and send a test message.">
-        <WhatsAppOnboarding value={cfg} onChange={(next) => onChange("channelConfig", next)} />
-      </SectionCard>
-      <SectionCard icon={Languages} title="Voice language" description="Languages customers can use on voice calls. English is always on.">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Voice languages">
-          {[{ code: "en", label: "English" }, { code: "ig", label: "Igbo" }, { code: "yo", label: "Yoruba" }].map(({ code, label }) => {
-            const langs = cfg.voiceLanguages || ["en", "ig", "yo"];
-            const on = code === "en" || langs.includes(code);
-            return (
-              <button key={code} type="button" aria-pressed={on} disabled={code === "en"}
-                onClick={() => set({ voiceLanguages: on ? langs.filter((l) => l !== code) : [...langs, code] })}
-                className={`px-3 py-2 rounded-lg border text-xs font-medium ${on ? "border-[#00D18F]/50 text-white bg-[#00D18F]/10" : "border-white/10 text-zinc-500"}`}>
-                {label}{code === "en" ? " (base)" : ""}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-4">
-          <Field label="Voice greeting" hint="What Voxy says when a customer starts a voice order.">
-            <textarea rows={2} value={cfg.voiceGreeting || ""} onChange={(e) => set({ voiceGreeting: e.target.value })} placeholder="Welcome! Tell me what you would like to order." className={TEXTAREA} />
-          </Field>
-        </div>
-      </SectionCard>
-      <SectionCard icon={ShieldCheck} title="Payments (Bachs)" description="Customers pay with Bachs. You are notified only after payment is confirmed.">
-        <p className="text-sm text-zinc-400" role="status">{cfg.bachsStatus === "connected" ? "Bachs connected." : "Bachs payout setup is completed with the Voxy team during pilot onboarding. Paid orders will appear in your orders queue once connected."}</p>
-      </SectionCard>
-      <SectionCard icon={AlertCircle} title="Notifications" description="Choose what Voxy alerts you about.">
-        <div className="space-y-2">
-          {[["paidOrders", "Paid orders (Bachs confirmed)"], ["handoffs", "Human handoffs"], ["lowStock", "Low stock warnings"], ["dailySummary", "Daily summary"]].map(([k, label]) => (
-            <label key={k} className="flex items-center justify-between gap-3 text-sm text-zinc-300">
-              {label}
-              <input type="checkbox" checked={!!prefs[k]} onChange={(e) => setPref(k, e.target.checked)} className="size-4 accent-[#00D18F]" />
-            </label>
-          ))}
-        </div>
-      </SectionCard>
-    </div>
-  );
-}
-
-function ShareSection({ data }) {
-  return (
-    <SectionCard icon={Share2} title="Share your storefront" description="Link, QR code, WhatsApp copy, embed code, and live preview.">
-      <ShareTools slug={data.slug} businessName={data.name} />
-    </SectionCard>
-  );
-}
 
 // ── Shared field component ──────────────────────────────────────────────────
 
@@ -604,7 +545,7 @@ function SettingsContent() {
       sat: { open: "09:00", close: "17:00", closed: false },
       sun: { open: "10:00", close: "16:00", closed: true },
     },
-    deliveryInfo: "", policies: "", supportedLanguages: ["en"], channelConfig: {},
+    deliveryInfo: "", policies: "", supportedLanguages: ["en"],
     aiConfig: {
       employeeName: "Voxy", persona: "Voxy", tone: "friendly",
       greeting: "", fallbackMessage: "",
@@ -648,7 +589,6 @@ function SettingsContent() {
         deliveryInfo: biz.deliveryInfo || "",
         policies: biz.policies || "",
         supportedLanguages: biz.supportedLanguages?.length ? biz.supportedLanguages : ["en"],
-        channelConfig: biz.channelConfig || {},
         aiConfig: {
           employeeName: ai.employeeName || ai.persona || "Voxy",
           persona: ai.persona || "Voxy",
@@ -681,7 +621,6 @@ function SettingsContent() {
         deliveryInfo: data.deliveryInfo.trim(),
         policies: data.policies.trim(),
         supportedLanguages: data.supportedLanguages,
-        channelConfig: data.channelConfig,
         aiConfig: data.aiConfig,
       });
       if (updated) { setUser(updated); refreshSession?.(); }
@@ -779,8 +718,6 @@ function SettingsContent() {
           <div className="flex-1 min-w-0">
             {activeTab === "business" && <BusinessSection data={data} onChange={handleChange} />}
             {activeTab === "ai" && <AISection data={data} onChange={handleChange} />}
-            {activeTab === "channels" && <ChannelsSection data={data} onChange={handleChange} />}
-            {activeTab === "share" && <ShareSection data={data} />}
             {activeTab === "account" && <AccountSection user={user} />}
           </div>
         </div>

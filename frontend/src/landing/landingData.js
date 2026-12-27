@@ -40,13 +40,13 @@ export const SECTION_IDS = {
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 
 export const HERO = {
-  badge: "Now onboarding food vendors for pilot",
+  badge: "AI Employee Now Available",
   badgeLink: "/#features",
   headline: "Your business deserves",
   headlineAccent: "an AI employee.",
   body:
-    "Built first for food vendors: Voxy talks to your customers in English, Igbo, or Yoruba, takes the order, sends a Bachs payment link, and only alerts you once payment is confirmed.",
-  primaryCTA: "Join the pilot",
+    "Voxy is an Agentic AI employee that talks to your customers, sells your products, takes orders and helps run your business.",
+  primaryCTA: "Start Free Trial",
   secondaryCTA: "See how it works",
 };
 
@@ -126,14 +126,14 @@ export const FEATURES = {
     {
       id: "feat-payments",
       icon: CreditCard,
-      title: "Bachs Payments",
+      title: "Paystack Payments",
       description: "Generates secure payment links and verifies receipts automatically.",
     },
     {
       id: "feat-voice",
       icon: PhoneCall,
       title: "Voxy Voice Calling",
-      description: "Customers order by voice in English, Igbo, or Yoruba. Voxy confirms items, quantity, and total before sending a Bachs payment link.",
+      description: "Allows customers to call and speak with your AI employee naturally.",
     },
     {
       id: "feat-languages",
@@ -177,7 +177,7 @@ export const HOW_IT_WORKS = {
       number: "03",
       title: "Confirm orders and get paid",
       description:
-        "Voxy summarizes the order for the customer, sends a Bachs checkout link, and logs the confirmed sale to your dashboard the second payment arrives.",
+        "Voxy summarizes the order for the customer, sends a Paystack checkout link, and logs the confirmed sale to your dashboard the second payment arrives.",
     },
   ],
 };
@@ -188,7 +188,7 @@ export const PRICING = {
   eyebrow: "Pricing",
   headline: "Transparent plans,",
   headlineAccent: "built for real growth.",
-  body: "Pilot pricing for food vendors. Bachs payments and human handoff are never paywalled — every plan can collect paid orders and escalate to you.",
+  body: "Start with a 3-day free trial. No credit card required, cancel anytime.",
   plans: [
     {
       id: "starter",
@@ -202,7 +202,6 @@ export const PRICING = {
         "Unlimited text conversations",
         "Product catalogue and price management",
         "Automated order processing",
-        "Bachs paid orders and human handoff included",
         "Basic analytics and customer logs",
         "5 language text support",
       ],
@@ -219,7 +218,7 @@ export const PRICING = {
         "3-day free trial included",
         "Everything in Starter",
         "Smart sales recommendations",
-        "Bachs payments and instant receipts",
+        "Paystack payments and instant receipts",
         "Voxy Voice for incoming customer calls",
         "Comprehensive operational analytics",
         "Priority conversation routing",
@@ -243,7 +242,7 @@ export const FAQ = {
     {
       question: "How is Voxy different from a standard chatbot?",
       answer:
-        "Standard chatbots only provide canned responses to pre-written FAQs. Voxy is an agentic AI employee that reads your actual product catalogue, prices, and stock. It recommends items, confirms order details with the buyer, and creates real Bachs payment requests.",
+        "Standard chatbots only provide canned responses to pre-written FAQs. Voxy is an agentic AI employee that reads your actual product catalogue, prices, and stock. It recommends items, confirms order details with the buyer, and creates real Paystack payment requests.",
     },
     {
       question: "Will Voxy invent prices or fake discounts?",
@@ -280,7 +279,7 @@ export const CTA = {
   headline: "Put your sales and customer care",
   headlineAccent: "on autopilot today.",
   body: "Start your 3-day free trial. Add your products, share your link, and let Voxy handle the rest.",
-  primaryCTA: "Join the pilot",
+  primaryCTA: "Start Free Trial",
   loginCTA: "Already have an account? Sign in",
 };
 

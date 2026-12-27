@@ -69,7 +69,7 @@ export default function HealthPage() {
         
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
-            <h1 className="text-2xl sm:text-4xl font-bold text-white tracking-tight flex items-center gap-4">
+            <h1 className="text-4xl font-bold text-white tracking-tight flex items-center gap-4">
               System Health
               <Badge variant="outline" className={`${health.status === 'stable' ? 'text-emerald-500 border-emerald-500/20 bg-emerald-500/5' : 'text-red-500 border-red-500/20 bg-red-500/5'}`}>
                 {health.status.toUpperCase()}
