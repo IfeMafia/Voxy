@@ -15,7 +15,7 @@ Implementation status today:
 | `GET /health` | Implemented in the Go setup |
 | Auth, businesses, catalog, customers, conversations, orders, payments, wallet, receipts, operations | Contract defined here, implementation pending |
 | WhatsApp, Telegram, web chat channels | Contract defined here, implementation pending |
-| Voice calls | Later phase, not V1 |
+| Voice calls (English, Igbo, Yoruba) | V1 contract, implementation in Sprint 4 |
 
 Do not treat an endpoint below as live until its module is implemented and tested.
 
@@ -153,7 +153,7 @@ Required for:
 - `POST /api/v1/payments/initialize`
 - `POST /api/v1/business/withdrawals`
 
-Webhook handlers must also be idempotent. Duplicate Paystack, WhatsApp, or Telegram deliveries must not duplicate orders, payments, ledger credits, receipts, or customer messages.
+Webhook handlers must also be idempotent. Duplicate Bachs, WhatsApp, or Telegram deliveries must not duplicate orders, payments, ledger credits, receipts, or customer messages.
 
 ### Tenant isolation
 
@@ -384,10 +384,10 @@ Invalid transitions return `409 CONFLICT`.
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/payments/initialize` | Public/owner | Initialize Paystack checkout for an order |
-| `GET` | `/api/v1/payments/verify/{reference}` | Public/owner | Verify payment reference with Paystack |
-| `POST` | `/api/v1/payments/webhook` | Paystack signature | Receive Paystack webhook events |
-| `GET` | `/api/v1/payments/callback` | None | Paystack browser callback/redirect |
+| `POST` | `/api/v1/payments/initialize` | Public/owner | Initialize Bachs checkout for an order |
+| `GET` | `/api/v1/payments/verify/{reference}` | Public/owner | Verify payment reference with Bachs |
+| `POST` | `/api/v1/payments/webhook` | Bachs signature | Receive Bachs webhook events |
+| `GET` | `/api/v1/payments/callback` | None | Bachs browser callback/redirect |
 | `GET` | `/api/v1/payments?status=SUCCESS&page=1&limit=20` | Bearer owner | List payments |
 | `GET` | `/api/v1/payments/{id}` | Bearer owner | Payment details |
 
@@ -406,7 +406,7 @@ Initialize payment response:
 {
   "data": {
     "reference": "PAY_67a8600ae3c5ccddb9eea62e",
-    "authorizationUrl": "https://checkout.paystack.com/...",
+    "checkoutUrl": "https://checkout.bachs.io/...",
     "amountKobo": 500000,
     "currency": "NGN"
   },
@@ -417,12 +417,12 @@ Initialize payment response:
 Payment rules:
 
 - The agent may request payment, but it must never claim payment succeeded.
-- Only verified Paystack webhook/verify results may mark an order paid.
-- Webhook signature validation uses `x-paystack-signature` and HMAC-SHA512 with the Paystack secret key.
+- Only verified Bachs webhook/verify results may mark an order paid.
+- Webhook signature validation uses `X-Bachs-Timestamp` and `X-Bachs-Signature` (HMAC-SHA256 over `timestamp + "." + rawBody` with `BACHS_WEBHOOK_SECRET`); reject stale timestamps and dedupe by event ID. Handle `checkout.completed`, `checkout.expired`, `collection.succeeded`, `collection.failed`, `collection.abandoned`, and `refund.paid`.
 - Webhook handling is idempotent through stored payment events.
 - The business is notified for fulfilment only after payment is confirmed, unless the business explicitly accepts unpaid orders.
 
-Paystack dashboard URLs:
+Bachs webhook/callback URLs to configure in the Bachs dashboard:
 
 ```text
 Webhook:  https://<backend-domain>/api/v1/payments/webhook
@@ -431,7 +431,7 @@ Callback: https://<backend-domain>/api/v1/payments/callback
 
 ## Wallet, ledger, and withdrawals
 
-These endpoints exist in the previous backend contract. Keep them only if Voxy continues with a stored-balance wallet. The recommended V1 direction is Paystack subaccounts/split payments so Voxy does not hold vendor money unnecessarily; that decision must be confirmed before implementing wallet withdrawals.
+These endpoints exist in the previous backend contract. Keep them only if Voxy continues with a stored-balance wallet. The recommended V1 direction is Bachs subaccounts/split payments so Voxy does not hold vendor money unnecessarily; that decision must be confirmed before implementing wallet withdrawals.
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
@@ -539,8 +539,8 @@ Agent safety rules:
 5. Backend quotes delivery and total in kobo.
 6. Customer confirms order.
 7. Backend creates order idempotently.
-8. Backend initializes Paystack payment and sends payment link.
-9. Paystack webhook/verify confirms payment idempotently.
+8. Backend initializes Bachs payment and sends payment link.
+9. Bachs webhook/verify confirms payment idempotently.
 10. Backend marks order paid, creates receipt, records payment event/ledger or split settlement.
 11. Backend notifies business to fulfil.
 12. Business updates order status until completed.
@@ -552,8 +552,9 @@ Backend `.env` should contain names like these. Never commit real secret values.
 ```env
 DATABASE_URL=
 JWT_SECRET=
-PAYSTACK_SECRET_KEY=
-PAYSTACK_BASE_URL=https://api.paystack.co
+BACHS_SECRET_KEY=
+BACHS_BASE_URL=https://api.bachs.io
+BACHS_WEBHOOK_SECRET=
 FRONTEND_URL=http://localhost:3000
 WHATSAPP_PROVIDER=
 WHATSAPP_ACCESS_TOKEN=
@@ -564,9 +565,9 @@ TELEGRAM_WEBHOOK_SECRET=
 
 ## Open decisions affecting this contract
 
-- Stored-balance wallet versus Paystack subaccounts/split payments only.
+- Stored-balance wallet versus Bachs connected accounts/settlement only.
 - WhatsApp provider/BSP, markup, and coexistence on the vendor's existing number.
-- Who bears Paystack fees in the pilot offer.
+- Who bears Bachs fees in the pilot offer.
 - Whether staff accounts/roles are required in V1 or owner-only first.
 - Which languages pass evaluation before being advertised.
 - Refund policy when a vendor cannot fulfil a paid order.

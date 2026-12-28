@@ -4,7 +4,7 @@
  * renderMessageContent — Shared utility for rendering AI/chat message text
  * with clickable URLs, payment links, and basic markdown formatting.
  *
- * Payment links (Paystack, Flutterwave, pay.voxyvoice.com, etc.) get a special
+ * Payment links (Bachs, Flutterwave, pay.voxyvoice.com, etc.) get a special
  * styled CTA button so users can tap to pay instantly without copy-pasting.
  */
 
@@ -14,13 +14,13 @@ import { openPaymentPopup } from "@/lib/checkoutPopup";
 
 /** Domains we recognise as payment URLs — gets a special "Pay Now" button. */
 const PAYMENT_DOMAINS = [
-  "paystack.com",
+  "bachs.io",
   "flutterwave.com",
   "pay.flutterwave.com",
-  "checkout.paystack.com",
-  "paystack.io",
+  "checkout.bachs.io",
+  "bachs.io",
   "pay.voxyvoice.com",
-  "paystack.co",
+  "bachs.com",
   "monnify.com",
   "squad.gt",
   "squadco.com",

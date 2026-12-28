@@ -126,7 +126,7 @@ export const FEATURES = {
     {
       id: "feat-payments",
       icon: CreditCard,
-      title: "Paystack Payments",
+      title: "Bachs Payments",
       description: "Generates secure payment links and verifies receipts automatically.",
     },
     {
@@ -177,7 +177,7 @@ export const HOW_IT_WORKS = {
       number: "03",
       title: "Confirm orders and get paid",
       description:
-        "Voxy summarizes the order for the customer, sends a Paystack checkout link, and logs the confirmed sale to your dashboard the second payment arrives.",
+        "Voxy summarizes the order for the customer, sends a Bachs checkout link, and logs the confirmed sale to your dashboard the second payment arrives.",
     },
   ],
 };
@@ -218,7 +218,7 @@ export const PRICING = {
         "3-day free trial included",
         "Everything in Starter",
         "Smart sales recommendations",
-        "Paystack payments and instant receipts",
+        "Bachs payments and instant receipts",
         "Voxy Voice for incoming customer calls",
         "Comprehensive operational analytics",
         "Priority conversation routing",
@@ -242,7 +242,7 @@ export const FAQ = {
     {
       question: "How is Voxy different from a standard chatbot?",
       answer:
-        "Standard chatbots only provide canned responses to pre-written FAQs. Voxy is an agentic AI employee that reads your actual product catalogue, prices, and stock. It recommends items, confirms order details with the buyer, and creates real Paystack payment requests.",
+        "Standard chatbots only provide canned responses to pre-written FAQs. Voxy is an agentic AI employee that reads your actual product catalogue, prices, and stock. It recommends items, confirms order details with the buyer, and creates real Bachs payment requests.",
     },
     {
       question: "Will Voxy invent prices or fake discounts?",

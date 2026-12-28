@@ -131,7 +131,7 @@ function generateAiOrderReport(order, itemsList, deliveryInfo) {
 
   let debriefText = "";
   if (status === "paid") {
-    debriefText = `${customerName} successfully completed checkout via ${channel} for ${itemsSummary} (${totalStr}). Payment was verified on Paystack and catalogue inventory counts have been deducted.`;
+    debriefText = `${customerName} successfully completed checkout via ${channel} for ${itemsSummary} (${totalStr}). Payment was verified on Bachs and catalogue inventory counts have been deducted.`;
   } else if (status === "confirmed") {
     debriefText = `${customerName} confirmed their order for ${itemsSummary} (${totalStr}) via ${channel}. Awaiting final payment confirmation.`;
   } else if (status === "cancelled") {
@@ -420,7 +420,7 @@ function OrderDetailModal({ orderId, onClose, onStatusChange }) {
               {order.status === "paid" && (
                 <div className="flex items-center justify-between w-full">
                   <div className="flex items-center gap-1.5 text-xs text-[#00D18F] font-medium">
-                    <CheckCircle2 className="size-3.5" /> Payment verified via Paystack
+                    <CheckCircle2 className="size-3.5" /> Payment verified via Bachs
                   </div>
                   <button
                     onClick={onClose}
