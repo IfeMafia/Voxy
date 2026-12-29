@@ -15,10 +15,10 @@ export default function MarkdownContent({ content, className = "" }) {
     cleanContent = codeBlockMatch[1].trim();
   }
 
-  // Pre-process raw Paystack / checkout URLs into markdown buttons if present as raw text
+  // Pre-process raw Bachs / checkout URLs into markdown buttons if present as raw text
   // Only wrap if NOT already part of a markdown link [label](url)
   cleanContent = cleanContent.replace(
-    /(^|[^\w[(])(https?:\/\/(?:checkout\.paystack\.com|api\.paystack\.co)[^\s)]+)/gi,
+    /(^|[^\w[(])(https?:\/\/[^\s)]*(?:bachs|checkout)[^\s)]*[^\s)]+)/gi,
     '$1[Pay Now]($2)'
   );
   // Clean up any double-wrapped markdown buttons like [Pay Now]([Pay Now](url))
@@ -39,7 +39,7 @@ export default function MarkdownContent({ content, className = "" }) {
           ol: ({ children }) => <ol className="list-decimal pl-5 mb-2.5 last:mb-0 space-y-1 text-zinc-300">{children}</ol>,
           li: ({ children }) => <li className="leading-relaxed pl-0.5 break-words">{children}</li>,
           a: ({ href, children }) => {
-            const isPayment = href && (href.includes("paystack") || href.includes("/pay/"));
+            const isPayment = href && (href.includes("bachs") || href.includes("checkout") || href.includes("/pay/"));
             if (isPayment) {
               return (
                 <a

@@ -1,5 +1,5 @@
 /**
- * Helper to open Paystack or checkout links in a dedicated, centered popup window.
+ * Helper to open Bachs or checkout links in a dedicated, centered popup window.
  * If the browser blocks popups, gracefully falls back to opening in a standard new tab.
  * 
  * @param {string} url - Checkout URL

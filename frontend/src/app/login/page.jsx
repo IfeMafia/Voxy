@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect } from "react";
 
 function LoginContent() {
   const router = useRouter();
@@ -24,27 +24,11 @@ function LoginContent() {
   const [formData, setFormData] = useState({ email: initialEmail, password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
-  const handledDemoRef = useRef(false);
 
   useEffect(() => {
     const googleToken = searchParams.get("google_token");
     const oauthError = searchParams.get("error");
-    const isDemoParam = searchParams.get("demo") === "true";
-
-    if (isDemoParam && !handledDemoRef.current) {
-      handledDemoRef.current = true;
-      const demoCreds = { email: "ifemafiaa@gmail.com", password: "Winner#1" };
-      setFormData(demoCreds);
-      login(demoCreds).then((data) => {
-        if (data?.success) {
-          router.push("/business/dashboard");
-        } else if (data?.error) {
-          setLoginError(data.error);
-        }
-      }).catch((err) => {
-        setLoginError(err.message || "Demo login failed");
-      });
-    } else if (googleToken) {
+    if (googleToken) {
       localStorage.setItem("token", googleToken);
       refreshSession().then(() => {
         router.push("/business/dashboard");
@@ -226,36 +210,6 @@ function LoginContent() {
               )}
             </Button>
           </form>
-
-          {/* Quick Demo Account Card */}
-          <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.08] flex items-center justify-between gap-4 transition-all hover:border-[#00D18F]/40 group">
-            <div>
-              <p className="text-xs font-semibold text-white">Use demo account</p>
-              <p className="text-[11px] font-mono text-zinc-400 mt-0.5">ifemafiaa@gmail.com</p>
-            </div>
-            <button
-              type="button"
-              onClick={async () => {
-                setFormData({ email: "ifemafiaa@gmail.com", password: "Winner#1" });
-                setLoginError("");
-                try {
-                  const data = await login({ email: "ifemafiaa@gmail.com", password: "Winner#1" });
-                  if (data?.success) {
-                    router.push("/business/dashboard");
-                  } else if (data?.error) {
-                    setLoginError(data.error);
-                  }
-                } catch (err) {
-                  setLoginError(err.message || "Invalid email or password");
-                }
-              }}
-              disabled={loading}
-              className="px-3.5 py-1.5 rounded-xl bg-[#00D18F]/10 hover:bg-[#00D18F] text-[#00D18F] hover:text-black text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-[#00D18F]/20 hover:border-[#00D18F]"
-            >
-              <span>Sign in</span>
-              <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
-            </button>
-          </div>
 
           {/* Switch to register */}
           <p className="text-center text-sm text-[#71717a]">

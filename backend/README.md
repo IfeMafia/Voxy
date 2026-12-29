@@ -57,8 +57,8 @@ paying pilots before building the full platform.
   to a person and pause the agent for that conversation.
 - **Tenant isolation from day one.** Every business-owned row carries a
   business ID, and every query is scoped by it.
-- **Do not hold vendor money by default.** Prefer Paystack subaccounts and
-  split payments so the vendor is settled directly and Voxy's fee is separated
+- **Do not hold vendor money by default.** Prefer Bachs connected accounts and
+  settlement so the vendor is settled directly and Voxy's fee is separated
   automatically. Only build a stored-balance wallet if the team explicitly
   chooses that regulated, higher-trust model.
 
@@ -73,7 +73,7 @@ The removed backend was substantial. At the start of this branch the repo had
 - `src/lib/ai/**` — agent reasoning, tools, grounding, handoff, intent,
   model providers and fallbacks, multilingual handling, voice STT/TTS, prompt
   building/sanitizing, security, and observability.
-- `src/lib/services/**` — payment, Paystack, wallet, receipt, credit, and
+- `src/lib/services/**` — payment, Bachs, wallet, receipt, credit, and
   operations services.
 - `src/lib/admin-engine/**` and `src/lib/admin_queries/**` — admin alerts,
   anomaly detection, audit, business control, credit guard, and system health.
@@ -91,7 +91,7 @@ The removed backend was substantial. At the start of this branch the repo had
 
 The old documented API modules were: authentication, business profile and AI
 configuration, products, customers, conversations and chat, orders, payments
-and Paystack checkout, business wallet/ledger/withdrawals, receipts, business
+and Bachs checkout, business wallet/ledger/withdrawals, receipts, business
 operations dashboard, and health check. The modules below preserve that work,
 reorganized for Go and corrected where the revamp direction changes it.
 
@@ -110,7 +110,7 @@ backend/
     conversations/         # messages, state, escalation, handoff
     agent/                 # LLM orchestration, tools, grounding, evals
     orders/                # carts, state machine, holds, totals
-    payments/              # Paystack, webhooks, refunds, splits
+    payments/              # Bachs, webhooks, refunds, splits
     wallet/                # balances, ledger, withdrawals if needed
     receipts/              # receipt snapshots and retrieval
     operations/            # metrics, alerts, audit, admin
@@ -340,9 +340,9 @@ auto-accept.
 
 **Priority:** core V1.
 
-### 8. `payments` — Paystack checkout, verification, and webhooks
+### 8. `payments` — Bachs checkout, verification, and webhooks
 
-**Old backend:** initialize payment, verify by reference, Paystack webhook,
+**Old backend:** initialize payment, verify by reference, Bachs webhook,
 browser callback, list payments, and get payment details. It used unique
 references, HMAC-SHA512 webhook validation, idempotent `PaymentEvent`
 handling, server-side totals, and on success updated payment/order, credited
@@ -350,7 +350,7 @@ the ledger, created a receipt, and logged audit/alert records.
 
 **Replicate in Go:**
 
-- Initialize Paystack checkout for an accepted order with a unique reference.
+- Initialize Bachs checkout for an accepted order with a unique reference.
 - Verify amount and currency server-side before trusting any result.
 - Webhook endpoint that verifies the signature, stores the raw event, returns
   quickly, processes asynchronously, and treats duplicate events as no-ops.
@@ -358,9 +358,9 @@ the ledger, created a receipt, and logged audit/alert records.
   be the source of payment truth.
 - Payment list/details for the business, refund flow, and failed/expired
   payment handling.
-- Paystack subaccount per vendor with split payments: vendor settlement goes
+- Bachs connected account per vendor with settlement: vendor settlement goes
   directly to the vendor, Voxy's fee is split automatically.
-- Decide explicitly who bears Paystack fees and show it in the order summary.
+- Decide explicitly who bears Bachs fees and show it in the order summary.
   Never silently absorb payment or messaging costs.
 
 **Priority:** core V1. This module must be boring, tested, and exact.
@@ -369,12 +369,12 @@ the ledger, created a receipt, and logged audit/alert records.
 
 **Old backend:** business wallet with available and pending balances in kobo,
 immutable ledger transactions (`CREDIT`, `DEBIT`, `FEE`, `WITHDRAWAL`,
-`REVERSAL`), withdrawal requests, Paystack transfer recipients, atomic balance
+`REVERSAL`), withdrawal requests, Bachs payout destinations, atomic balance
 reservation, and failure reversal.
 
 **Replicate only if the money model needs it:**
 
-- If Voxy uses Paystack subaccounts/splits and never holds vendor funds, this
+- If Voxy uses Bachs connected accounts/settlement and never holds vendor funds, this
   module becomes a fee/revenue ledger for Voxy, not a vendor stored-balance
   wallet. That is the preferred V1 model.
 - If the team deliberately chooses stored balances, replicate the old module
@@ -590,11 +590,11 @@ Go tooling until the team explicitly decides otherwise.
 
 ## Open decisions
 
-- Wallet with stored balances, or Paystack subaccounts/split payments only?
+- Wallet with stored balances, or Bachs connected accounts/settlement only?
   Recommendation: splits first; do not hold vendor money.
 - Which WhatsApp provider/BSP, what markup, and does it support coexistence on
   the vendor's existing number?
-- Who bears Paystack fees in the pilot offer: vendor, customer service fee, or
+- Who bears Bachs fees in the pilot offer: vendor, customer service fee, or
   split transparently?
 - Which vendor cluster is first, and which five vendors get pilot offers?
 - Are staff accounts and roles required in V1, or owner-only first?
