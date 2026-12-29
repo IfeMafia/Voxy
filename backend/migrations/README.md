@@ -25,3 +25,11 @@ psql "$DATABASE_URL" -f backend/migrations/0001_baseline.sql
 The baseline uses `CREATE TABLE IF NOT EXISTS` and never drops data, but
 `IF NOT EXISTS` also means it will not reshape a table that already exists
 with different columns — that reconciliation is a separate, reviewed step.
+
+## Sprint 1
+
+`0002_sprint1_business_setup.sql` adds auth token revocation
+(`users.token_version`), email verification, an OTP lookup index, and
+inventory reservation integrity. Apply after `0001_baseline.sql`, under the
+same confirm-and-backup rule for the live Neon database. It was not run
+against live Neon as part of Sprint 1.

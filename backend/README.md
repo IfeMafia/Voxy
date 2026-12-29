@@ -6,9 +6,13 @@ The old Voxy app was full-stack Next.js: the frontend, API routes, AI agent,
 database access, payments, wallet, receipts, voice, scripts, and tests all
 lived in one Next.js codebase. On branch `dr-doom-voxy-revamp-01`, the Next.js
 backend has been cleared out and the frontend has been left in place. This Go
-backend is **setup only** for now: folder structure, a minimal health-check
-server, environment template, and this module-by-module replication plan. It is
-not wired to the frontend yet.
+backend started as setup only. Sprint 0 added the foundation (config,
+middleware, structured errors, health/readiness, Bachs naming, DB baseline).
+Sprint 1 (IFE-61/62/66/69) implements auth, businesses, catalog, inventory
+reservations, and image upload against Postgres (`internal/store`), with an
+in-memory store for tests. Module routes return 503 until `DATABASE_URL`
+points at a confirmed database with migrations `0001` and `0002` applied.
+It is not wired to the frontend yet.
 
 ## Product direction this backend must serve
 

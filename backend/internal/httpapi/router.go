@@ -16,14 +16,49 @@ type contextKey string
 
 const requestIDKey contextKey = "request_id"
 
-// NewRouter returns the Sprint 0 HTTP router: health/readiness plus the
-// cross-cutting middleware every later module inherits.
+// NewRouter returns the health/readiness router with no module
+// dependencies (module routes answer 503 until wired with a database).
 func NewRouter(cfg config.Config) http.Handler {
+	return NewRouterWithDeps(cfg, Dependencies{UploadMaxBytes: cfg.UploadMaxBytes})
+}
+
+// NewRouterWithDeps wires the Sprint 1 modules (auth, businesses, catalog)
+// behind the Sprint 0 middleware: request IDs, recovery, logging, CORS.
+func NewRouterWithDeps(cfg config.Config, deps Dependencies) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health)
 	mux.HandleFunc("GET /api/v1/health", health)
 	mux.HandleFunc("GET /ready", readiness(cfg))
 	mux.HandleFunc("GET /api/v1/ready", readiness(cfg))
+
+	// Auth (IFE-61)
+	mux.HandleFunc("POST /api/v1/auth/signup", deps.signup)
+	mux.HandleFunc("POST /api/v1/auth/login", deps.login)
+	mux.HandleFunc("GET /api/v1/auth/me", deps.requireAuth(deps.me))
+	mux.HandleFunc("POST /api/v1/auth/forgot-password", deps.forgotPassword)
+	mux.HandleFunc("POST /api/v1/auth/reset-password", deps.resetPassword)
+	mux.HandleFunc("POST /api/v1/auth/verify-otp", deps.verifyOTP)
+	mux.HandleFunc("POST /api/v1/auth/change-password", deps.requireAuth(deps.changePassword))
+	mux.HandleFunc("POST /api/v1/auth/logout", deps.requireAuth(deps.logout))
+
+	// Businesses (IFE-62). GET /businesses/by-slug/{slug} and
+	// GET /businesses/{businessId}/products overlap in Go's mux, so one
+	// dispatch handler serves both documented paths.
+	mux.HandleFunc("GET /api/v1/businesses/{id}/{rest}", deps.businessSubresource)
+	mux.HandleFunc("GET /api/v1/businesses/{id}", deps.requireAuth(deps.getBusiness))
+	mux.HandleFunc("PATCH /api/v1/businesses/{id}", deps.requireAuth(deps.updateBusiness))
+	mux.HandleFunc("POST /api/v1/businesses/{id}/pause-orders", deps.requireAuth(deps.pauseOrders))
+	mux.HandleFunc("POST /api/v1/businesses/{id}/resume-orders", deps.requireAuth(deps.resumeOrders))
+
+	// Catalog and inventory (IFE-66, IFE-69 service layer)
+	mux.HandleFunc("GET /api/v1/products", deps.listPublicProducts)
+	mux.HandleFunc("POST /api/v1/products", deps.requireAuth(deps.createProduct))
+	mux.HandleFunc("GET /api/v1/products/{id}", deps.optionalAuth(deps.getProduct))
+	mux.HandleFunc("PATCH /api/v1/products/{id}", deps.requireAuth(deps.updateProduct))
+	mux.HandleFunc("PATCH /api/v1/products/{id}/availability", deps.requireAuth(deps.setAvailability))
+	mux.HandleFunc("DELETE /api/v1/products/{id}", deps.requireAuth(deps.deleteProduct))
+	mux.HandleFunc("POST /api/v1/upload", deps.requireAuth(deps.uploadImage))
+
 	mux.HandleFunc("/", notFound)
 	return chain(mux, requestID, recoverer, logger, cors(cfg.AllowedOrigins))
 }

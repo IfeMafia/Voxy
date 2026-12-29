@@ -12,8 +12,9 @@ Implementation status today:
 
 | Area | Status |
 | --- | --- |
-| `GET /health` | Implemented in the Go setup |
-| Auth, businesses, catalog, customers, conversations, orders, payments, wallet, receipts, operations | Contract defined here, implementation pending |
+| `GET /health`, `GET /ready` | Implemented (Sprint 0) |
+| Auth (signup/login/me/OTP/reset/change/logout), businesses, catalog, inventory reservations, image upload | Implemented in Sprint 1 (IFE-61/62/66/69); requires `DATABASE_URL` and migrations `0001`+`0002` on a confirmed database |
+| Customers, conversations, orders, payments, wallet, receipts, operations | Contract defined here, implementation pending |
 | WhatsApp, Telegram, web chat channels | Contract defined here, implementation pending |
 | Voice calls (English, Igbo, Yoruba) | V1 contract, implementation in Sprint 4 |
 
@@ -225,7 +226,12 @@ Rules:
 
 - Passwords are hashed server-side and never returned.
 - Login errors must not reveal whether an email exists.
-- Password reset tokens/OTPs expire and are single-use.
+- Password reset tokens/OTPs expire and are single-use. OTPs are stored
+  bcrypt-hashed, delivered by SMTP when configured, and never logged.
+- Logout and password change/reset revoke outstanding tokens immediately
+  (token-version check on every authenticated request).
+- Production startup fails without `DATABASE_URL` and a `JWT_SECRET` of at
+  least 32 characters.
 
 ## Businesses
 
@@ -284,7 +290,12 @@ Inventory rules:
 - `isAvailable=false` means sold out/unavailable even if stock quantity exists.
 - `stockQuantity` may be `null` for businesses that only use sold-out toggles.
 - The agent must check current availability before confirming an order.
-- Order creation must reserve or decrement stock according to the final inventory policy; it must not oversell silently.
+- Inventory policy (IFE-69): stock is decremented at reservation (hold) time
+  inside a transaction that locks product rows, so concurrent orders cannot
+  oversell. Release (cancel/expire) increments stock back exactly once;
+  commit (order accepted/paid) keeps the decrement with no second decrement.
+  Null `stockQuantity` means toggle-only availability, not quantity-limited.
+  `isAvailable=false` blocks reservation even when stock exists.
 
 ## Customers
 
