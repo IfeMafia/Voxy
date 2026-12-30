@@ -1,4 +1,4 @@
-import { apiFetch } from "./index";
+import { apiFetch } from "./index.js";
 
 export async function uploadImage(file, folder = "products") {
   const formData = new FormData();

@@ -1,4 +1,4 @@
-import { clearAuthToken, authHeader } from "../auth-token";
+import { clearAuthToken, authHeader } from "../auth-token.js";
 
 function normalizeBase(raw) {
   const value = String(raw || "").trim().replace(/\/+$/, "");
