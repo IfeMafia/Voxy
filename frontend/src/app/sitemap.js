@@ -1,4 +1,3 @@
-import db from '@/lib/db';
 import { siteConfig } from '@/lib/seo';
 
 /**

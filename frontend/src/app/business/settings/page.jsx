@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
+import { api } from "@/lib/api";
 import { getBusiness, updateBusiness } from "@/lib/api/business";
 import ImageUpload from "@/components/settings/ImageUpload";
 import {
@@ -393,24 +394,9 @@ function AccountSection({ user }) {
 
     setLoading(true);
     try {
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const headers = { "Content-Type": "application/json" };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-
-      const res = await fetch("/api/v1/auth/change-password", {
-        method: "POST",
-        headers,
-        credentials: "include",
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.success) {
-        const msg = data?.error?.message || data?.error || "Failed to update password";
-        setError(msg);
-        toast.error(msg);
-        return;
-      }
+      // IFE-59: central API client attaches the token and throws an
+      // ApiError carrying the server's message.
+      await api.post("/auth/change-password", { currentPassword, newPassword });
 
       toast.success("Password updated successfully!");
       setCurrentPassword("");

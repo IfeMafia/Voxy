@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Bell, MessageSquare, ShoppingBag, CreditCard, X, ChevronRight, CheckCheck, Flag } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { authHeader } from '@/lib/auth-token';
+import { LoadingState, EmptyState, ErrorState } from '@/components/ui/States';
 import { useAuth } from '@/hooks/useAuth';
 import Link from 'next/link';
 
@@ -16,6 +18,7 @@ export default function NotificationsPopover({ user: propUser }) {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const popoverRef = useRef(null);
   const prevCountRef = useRef(0);
 
@@ -31,16 +34,24 @@ export default function NotificationsPopover({ user: propUser }) {
 
   const fetchNotifications = useCallback(async () => {
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const headers = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
+      // NOTE (IFE-59): the notifications endpoint still lives on the
+      // relative `/api/notifications` path — the Go backend has no
+      // notifications endpoint yet, so it is not moved onto
+      // NEXT_PUBLIC_API_URL here. Only the token handling is centralised.
       const qs = businessId ? `?businessId=${encodeURIComponent(businessId)}` : '';
-      const res = await fetch(`/api/notifications${qs}`, { headers }).catch(() => null);
-      if (!res || !res.ok) return;
+      const res = await fetch(`/api/notifications${qs}`, { headers: authHeader() }).catch(() => null);
+      if (!res) {
+        setLoadError('Network error. Please check your connection and try again.');
+        return;
+      }
+      if (!res.ok) {
+        setLoadError(`Could not load notifications (${res.status}).`);
+        return;
+      }
 
       const data = await res.json().catch(() => ({}));
       if (data && data.success) {
+        setLoadError(null);
         let notifs = data.notifications || [];
 
         // Filter out anything created before our local "cleared at" timestamp
@@ -67,9 +78,11 @@ export default function NotificationsPopover({ user: propUser }) {
           } catch {}
         }
         prevCountRef.current = notifs.length;
+      } else {
+        setLoadError('Could not load notifications.');
       }
     } catch {
-      // ignore
+      setLoadError('Could not load notifications. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -87,11 +100,8 @@ export default function NotificationsPopover({ user: propUser }) {
       prevCountRef.current = 0;
 
       // 3. Tell server to mark DB alerts as read
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const headers = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
       const qs = businessId ? `?businessId=${encodeURIComponent(businessId)}` : '';
-      await fetch(`/api/notifications${qs}`, { method: 'POST', headers });
+      await fetch(`/api/notifications${qs}`, { method: 'POST', headers: authHeader() });
     } catch {}
   };
 
@@ -193,8 +203,12 @@ export default function NotificationsPopover({ user: propUser }) {
           {/* List */}
           <div className="max-h-96 overflow-y-auto divide-y divide-white/[0.04]">
             {loading ? (
-              <div className="py-8 flex items-center justify-center">
-                <div className="size-5 border-2 border-white/10 border-t-[#00D18F] rounded-full animate-spin" />
+              <div className="py-8 px-4">
+                <LoadingState label="Loading notifications…" />
+              </div>
+            ) : loadError ? (
+              <div className="py-8 px-4">
+                <ErrorState title="Could not load notifications" body={loadError} onRetry={() => { setLoading(true); setLoadError(null); fetchNotifications(); }} />
               </div>
             ) : notifications.length > 0 ? (
               notifications.map((notif) => {
@@ -238,10 +252,8 @@ export default function NotificationsPopover({ user: propUser }) {
                 );
               })
             ) : (
-              <div className="py-10 text-center px-4">
-                <Bell className="size-7 text-zinc-600 mx-auto mb-2" />
-                <p className="text-xs font-semibold text-zinc-300">All caught up!</p>
-                <p className="text-[11px] text-zinc-500 mt-0.5">New order, payment, and message alerts will ring here live.</p>
+              <div className="py-6 px-4">
+                <EmptyState title="All caught up!" body="New order, payment, and message alerts will ring here live." />
               </div>
             )}
           </div>

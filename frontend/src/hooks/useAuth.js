@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "@/components/ui/toast";
 import { useUserStore } from "@/store/useUserStore";
+import { apiFetch, ApiError } from "@/lib/api";
+import { setAuthToken, clearAuthToken } from "@/lib/auth-token";
 
 const getFriendlyErrorMessage = (err, fallback = "An unexpected error occurred") => {
   const message = typeof err === "string" ? err : err?.message;
@@ -10,12 +12,30 @@ const getFriendlyErrorMessage = (err, fallback = "An unexpected error occurred")
   return message || fallback;
 };
 
+// Auth calls go through the central API client (IFE-59). The client
+// attaches the stored token, throws an ApiError with the server's
+// message, and clears the token on 401.
+const authCall = async (path, body, { skipAuthRedirect = false } = {}) => {
+  try {
+    return await apiFetch(path, {
+      method: "POST",
+      body,
+      skipAuthRedirect,
+    });
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError(0, "NETWORK_ERROR", getFriendlyErrorMessage(err));
+  }
+};
+
 export const useAuth = () => {
   const { user, setUser, clearUser, hasHydrated } = useUserStore();
   const [loading, setLoading] = useState(!user);
   const [error, setError] = useState(null);
 
-  // Check current session on mount once store has hydrated
+  // Check current session on mount once store has hydrated.
+  // skipAuthRedirect: a signed-out visitor on a public page must not
+  // be bounced to /login just because the session check got a 401.
   useEffect(() => {
     if (!hasHydrated) return;
 
@@ -26,24 +46,9 @@ export const useAuth = () => {
 
     const fetchUser = async () => {
       try {
-        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-        const headers = { "Content-Type": "application/json" };
-        if (token) headers["Authorization"] = `Bearer ${token}`;
-
-        const res = await fetch("/api/v1/auth/me", {
-          headers,
-          credentials: "include",
-        });
-
-        const contentType = res.headers.get("content-type");
-        if (!contentType || !contentType.includes("application/json")) {
-          setLoading(false);
-          return;
-        }
-
-        const data = await res.json();
-        if (data.success && (data.data?.business || data.data)) {
-          const profile = data.data?.business || data.data;
+        const data = await apiFetch("/auth/me", { skipAuthRedirect: true });
+        if (data?.business || data) {
+          const profile = data?.business || data;
           setUser(profile);
         } else {
           clearUser();
@@ -62,34 +67,17 @@ export const useAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/v1/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, name }),
-      });
+      const data = await authCall("/auth/signup", { email, password, name });
 
-      const contentType = res.headers.get("content-type");
-      const data = contentType && contentType.includes("application/json")
-        ? await res.json()
-        : { success: false, error: "Network or server error" };
-
-      if (!data.success) {
-        const rawMsg = data.error?.message || data.error || "Registration failed";
-        const msg = getFriendlyErrorMessage(rawMsg, "Registration failed");
-        setError(msg);
-        toast.error(msg);
-        return { success: false, error: msg };
+      if (data?.token) {
+        setAuthToken(data.token);
       }
-
-      if (data.data?.token) {
-        localStorage.setItem("token", data.data.token);
-      }
-      if (data.data?.business) {
-        setUser(data.data.business);
+      if (data?.business) {
+        setUser(data.business);
       }
 
       toast.success("Account created successfully!");
-      return { success: true, data: data.data };
+      return { success: true, data };
     } catch (err) {
       const errorMsg = getFriendlyErrorMessage(err, "Registration failed");
       setError(errorMsg);
@@ -104,34 +92,17 @@ export const useAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/v1/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+      const data = await authCall("/auth/login", { email, password });
 
-      const contentType = res.headers.get("content-type");
-      const data = contentType && contentType.includes("application/json")
-        ? await res.json()
-        : { success: false, error: "Network or server error" };
-
-      if (!data.success) {
-        const rawMsg = data.error?.message || data.error || "Login failed";
-        const msg = getFriendlyErrorMessage(rawMsg, "Login failed");
-        setError(msg);
-        toast.error(msg);
-        return { success: false, error: msg };
+      if (data?.token) {
+        setAuthToken(data.token);
       }
-
-      if (data.data?.token) {
-        localStorage.setItem("token", data.data.token);
-      }
-      if (data.data?.business) {
-        setUser(data.data.business);
+      if (data?.business) {
+        setUser(data.business);
       }
 
       toast.success("Welcome back!");
-      return { success: true, data: data.data, user: data.data?.business };
+      return { success: true, data, user: data?.business };
     } catch (err) {
       const errorMsg = getFriendlyErrorMessage(err, "Login failed");
       setError(errorMsg);
@@ -144,10 +115,8 @@ export const useAuth = () => {
 
   const logout = useCallback(async () => {
     try {
-      await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("token");
-      }
+      await apiFetch("/auth/logout", { method: "POST", skipAuthRedirect: true }).catch(() => {});
+      clearAuthToken();
       clearUser();
       toast.success("Logged out successfully");
       window.location.href = "/login";
@@ -158,19 +127,9 @@ export const useAuth = () => {
 
   const refreshSession = useCallback(async () => {
     try {
-      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const headers = { "Content-Type": "application/json" };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-
-      const res = await fetch("/api/v1/auth/me", { headers, credentials: "include" });
-      const contentType = res.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) {
-        clearUser();
-        return;
-      }
-      const data = await res.json();
-      if (data.success && (data.data?.business || data.data)) {
-        setUser(data.data?.business || data.data);
+      const data = await apiFetch("/auth/me", { skipAuthRedirect: true });
+      if (data?.business || data) {
+        setUser(data?.business || data);
       } else {
         clearUser();
       }
@@ -183,26 +142,10 @@ export const useAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/v1/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const contentType = res.headers.get("content-type");
-      const data = contentType && contentType.includes("application/json")
-        ? await res.json()
-        : { success: false, error: "Network or server error" };
-
-      if (!data.success) {
-        const rawMsg = data.error?.message || data.error || "Failed to send verification code";
-        const msg = getFriendlyErrorMessage(rawMsg, "Failed to send verification code");
-        setError(msg);
-        toast.error(msg);
-        return { success: false, error: msg };
-      }
+      const data = await authCall("/auth/forgot-password", { email });
 
       toast.success("Verification code sent to your email!");
-      return { success: true, message: data.data?.message };
+      return { success: true, message: data?.message };
     } catch (err) {
       const errorMsg = getFriendlyErrorMessage(err, "Failed to send verification code");
       setError(errorMsg);
@@ -217,23 +160,7 @@ export const useAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/v1/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp }),
-      });
-      const contentType = res.headers.get("content-type");
-      const data = contentType && contentType.includes("application/json")
-        ? await res.json()
-        : { success: false, error: "Network or server error" };
-
-      if (!data.success) {
-        const rawMsg = data.error?.message || data.error || "Invalid verification code";
-        const msg = getFriendlyErrorMessage(rawMsg, "Invalid verification code");
-        setError(msg);
-        toast.error(msg);
-        return { success: false, error: msg };
-      }
+      await authCall("/auth/verify-otp", { email, otp });
 
       return { success: true };
     } catch (err) {
@@ -250,23 +177,7 @@ export const useAuth = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/v1/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp, newPassword }),
-      });
-      const contentType = res.headers.get("content-type");
-      const data = contentType && contentType.includes("application/json")
-        ? await res.json()
-        : { success: false, error: "Network or server error" };
-
-      if (!data.success) {
-        const rawMsg = data.error?.message || data.error || "Failed to reset password";
-        const msg = getFriendlyErrorMessage(rawMsg, "Failed to reset password");
-        setError(msg);
-        toast.error(msg);
-        return { success: false, error: msg };
-      }
+      await authCall("/auth/reset-password", { email, otp, newPassword });
 
       toast.success("Password reset successfully! You can now sign in.");
       return { success: true };
