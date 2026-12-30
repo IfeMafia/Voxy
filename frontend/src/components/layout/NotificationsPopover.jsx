@@ -34,10 +34,6 @@ export default function NotificationsPopover({ user: propUser }) {
 
   const fetchNotifications = useCallback(async () => {
     try {
-      // NOTE (IFE-59): the notifications endpoint still lives on the
-      // relative `/api/notifications` path — the Go backend has no
-      // notifications endpoint yet, so it is not moved onto
-      // NEXT_PUBLIC_API_URL here. Only the token handling is centralised.
       const qs = businessId ? `?businessId=${encodeURIComponent(businessId)}` : '';
       const res = await fetch(`/api/notifications${qs}`, { headers: authHeader() }).catch(() => null);
       if (!res) {

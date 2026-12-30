@@ -394,8 +394,6 @@ function AccountSection({ user }) {
 
     setLoading(true);
     try {
-      // IFE-59: central API client attaches the token and throws an
-      // ApiError carrying the server's message.
       await api.post("/auth/change-password", { currentPassword, newPassword });
 
       toast.success("Password updated successfully!");
