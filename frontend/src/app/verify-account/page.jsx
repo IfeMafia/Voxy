@@ -178,6 +178,9 @@ function VerifyAccountContent() {
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
+                  autoComplete={idx === 0 ? "one-time-code" : "off"}
+                  aria-label={`Verification code digit ${idx + 1} of 4`}
+                  aria-invalid={isExpired}
                   maxLength={1}
                   value={digit}
                   onChange={(e) => handleChange(idx, e.target.value)}
@@ -218,7 +221,7 @@ function VerifyAccountContent() {
 
               <div className="text-center sm:text-left space-y-4">
                 <p className="text-sm text-[#71717a]">
-                  Didn't receive the code?{' '}
+                  Didn&apos;t receive the code?{' '}
                   <button
                     type="button"
                     onClick={handleResend}

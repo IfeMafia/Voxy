@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserStore } from "@/store/useUserStore";
 import { updateBusiness } from "@/lib/api/business";
+import { createProduct, nairaToKobo } from "@/lib/api/products";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 
 /* ── Step definitions ─────────────────────────────────────────── */
-const STEPS = ["name", "description", "offering", "helpWith"];
+const STEPS = ["name", "description", "offering", "details", "helpWith", "firstProduct"];
 
 const OFFERING_OPTIONS = [
   { value: "products", label: "Products", sub: "Physical or digital items" },
@@ -56,6 +57,7 @@ export default function OnboardingPage() {
   const [description, setDescription] = useState("");
   const [offering, setOffering] = useState("");
   const [helpWith, setHelpWith] = useState([]);
+  const [category,setCategory]=useState("Food & Drink"); const [hours,setHours]=useState("Mon-Sat 9am-9pm"); const [delivery,setDelivery]=useState(""); const [policies,setPolicies]=useState(""); const [productName,setProductName]=useState(""); const [productPrice,setProductPrice]=useState(""); const [error,setError]=useState(""); const [savedSlug,setSavedSlug]=useState("");
 
   const firstName = user?.name?.split(" ")[0] || "there";
   const businessId = user?.id;
@@ -70,7 +72,9 @@ export default function OnboardingPage() {
     if (step === 0) return businessName.trim().length >= 2;
     if (step === 1) return description.trim().length >= 10;
     if (step === 2) return offering !== "";
-    if (step === 3) return helpWith.length > 0;
+    if (step === 3) return category && hours.trim().length>=3;
+    if (step === 4) return helpWith.length > 0;
+    if (step === 5) return !productName || Number(productPrice)>0;
     return false;
   };
 
@@ -90,7 +94,7 @@ export default function OnboardingPage() {
         name: businessName.trim(),
         slug: businessName.trim(),
         description: description.trim(),
-        category: CATEGORY_MAP[offering] || "General",
+        category: category || CATEGORY_MAP[offering] || "General", openingHours: hours, deliveryInfo: delivery, policies,
         aiConfig: {
           persona: "Voxy",
           tone: "friendly",
@@ -101,12 +105,11 @@ export default function OnboardingPage() {
           escalationTriggers: ["speak to human", "human", "agent"],
         },
       });
-      if (updated) {
-        useUserStore.getState().setUser(updated);
-      }
+      if (updated) { useUserStore.getState().setUser(updated); setSavedSlug(updated.slug||user?.slug||""); }
+      if(productName.trim()) await createProduct(businessId,{name:productName.trim(),priceKobo:nairaToKobo(productPrice),category,isAvailable:true});
       setDone(true);
     } catch (err) {
-      console.error("Onboarding save failed:", err);
+      setError(err.message||"Save failed. Check connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -125,10 +128,11 @@ export default function OnboardingPage() {
               Your Voxy is ready.
             </h1>
             <p className="text-zinc-400 text-sm leading-relaxed">
-              We've got the basics. You can now start teaching Voxy about your
+              We&apos;ve got the basics. You can now start teaching Voxy about your
               business and sharing it with customers.
             </p>
           </div>
+          {savedSlug&&<div className="space-y-3"><p className="break-all rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-zinc-200">{typeof window!=="undefined"?`${window.location.origin}/${savedSlug}`:`/${savedSlug}`}</p><button onClick={()=>navigator.clipboard?.writeText(`${window.location.origin}/${savedSlug}`)} className="voxy-btn voxy-btn-ghost w-full">Copy storefront link</button></div>}
           <div className="flex flex-col gap-3">
             <button
               onClick={() => router.push("/business/dashboard")}
@@ -178,10 +182,10 @@ export default function OnboardingPage() {
               <div className="space-y-2">
                 <h1 className="text-2xl font-bold text-white tracking-tight">
                   Hey {firstName} 👋<br />
-                  Let's get your business set up.
+                  Let&apos;s get your business set up.
                 </h1>
                 <p className="text-zinc-400 text-sm">
-                  What's the name of your business?
+                  What&apos;s the name of your business?
                 </p>
               </div>
               <input
@@ -263,7 +267,7 @@ export default function OnboardingPage() {
           )}
 
           {/* ── Screen 3: What should Voxy help with ── */}
-          {step === 3 && (
+          {step === 4 && (
             <div className="space-y-6">
               <div className="space-y-2">
                 <h1 className="text-2xl font-bold text-white tracking-tight">
@@ -303,6 +307,9 @@ export default function OnboardingPage() {
             </div>
           )}
 
+{step===3&&<div className="space-y-4"><h1 className="text-2xl font-bold text-white">Hours, delivery and policies</h1><label className="block text-sm text-zinc-300">Category<select value={category} onChange={e=>setCategory(e.target.value)} className="voxy-input w-full mt-1 px-3"><option>Food & Drink</option><option>Retail</option><option>Services</option><option>Beauty</option><option>Other</option></select></label><label className="block text-sm text-zinc-300">Opening hours<input value={hours} onChange={e=>setHours(e.target.value)} className="voxy-input w-full mt-1 px-3"/></label><label className="block text-sm text-zinc-300">Delivery<textarea value={delivery} onChange={e=>setDelivery(e.target.value)} placeholder="Areas, fee, timing" className="voxy-input w-full mt-1 px-3 py-2"/></label><label className="block text-sm text-zinc-300">Policies<textarea value={policies} onChange={e=>setPolicies(e.target.value)} placeholder="Returns, refunds, payment with Bachs" className="voxy-input w-full mt-1 px-3 py-2"/></label></div>}
+{step===5&&<div className="space-y-4"><h1 className="text-2xl font-bold text-white">Add your first product</h1><p className="text-sm text-zinc-400">Optional. Skip by leaving blank.</p><input aria-label="Product name" value={productName} onChange={e=>setProductName(e.target.value)} placeholder="Product name" className="voxy-input w-full px-3"/><input aria-label="Price in naira" inputMode="decimal" value={productPrice} onChange={e=>setProductPrice(e.target.value)} placeholder="Price ₦" className="voxy-input w-full px-3"/></div>}
+{error&&<p role="alert" className="text-sm text-red-400">{error}</p>}
           {/* CTA */}
           <button
             onClick={handleContinue}

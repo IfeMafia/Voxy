@@ -23,18 +23,15 @@ function LoginContent() {
   const initialEmail = searchParams.get("email") || "";
   const [formData, setFormData] = useState({ email: initialEmail, password: "" });
   const [showPassword, setShowPassword] = useState(false);
-  const [loginError, setLoginError] = useState("");
+  const [loginError, setLoginError] = useState(() => searchParams.get("error") || "");
 
   useEffect(() => {
     const googleToken = searchParams.get("google_token");
-    const oauthError = searchParams.get("error");
     if (googleToken) {
       localStorage.setItem("token", googleToken);
       refreshSession().then(() => {
         router.push("/business/dashboard");
       });
-    } else if (oauthError) {
-      setLoginError(oauthError);
     }
   }, [searchParams, refreshSession, router, login]);
 
@@ -137,7 +134,7 @@ function LoginContent() {
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             {loginError && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400">
+              <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400">
                 <span className="size-1.5 rounded-full bg-red-400 shrink-0" />
                 {loginError}
               </div>
@@ -155,7 +152,7 @@ function LoginContent() {
                   type="email"
                   value={formData.email}
                   onChange={handleInputChange}
-                  placeholder="you@business.com"
+                  placeholder="you@business.com" autoComplete="email"
                   className="pl-10 h-11 bg-white/[0.03] border-white/[0.10] focus:border-[#00D18F]/50 text-white placeholder:text-[#52525b] rounded-xl transition-all"
                   required
                 />
@@ -182,13 +179,13 @@ function LoginContent() {
                   type={showPassword ? "text" : "password"}
                   value={formData.password}
                   onChange={handleInputChange}
-                  placeholder="••••••••"
+                  placeholder="••••••••" autoComplete="current-password"
                   className="pl-10 pr-10 h-11 bg-white/[0.03] border-white/[0.10] focus:border-[#00D18F]/50 text-white placeholder:text-[#52525b] rounded-xl transition-all"
                   required
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
+                  onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#52525b] hover:text-white transition-colors"
                 >
                   {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
