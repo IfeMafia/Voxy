@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
+import { setAuthToken } from "@/lib/auth-token";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 
@@ -29,7 +30,7 @@ function LoginContent() {
     const googleToken = searchParams.get("google_token");
     const oauthError = searchParams.get("error");
     if (googleToken) {
-      localStorage.setItem("token", googleToken);
+      setAuthToken(googleToken);
       refreshSession().then(() => {
         router.push("/business/dashboard");
       });
